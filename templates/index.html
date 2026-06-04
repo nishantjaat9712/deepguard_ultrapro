@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+{% block title %}Home — DeepGuard Pro{% endblock %}
+{% block content %}
+<div class="hero-banner text-center py-5 mb-5 rounded-4 shadow-sm">
+  <i class="fas fa-shield-halved fa-4x text-primary mb-3 d-block hero-icon"></i>
+  <h1 class="display-5 fw-bold mb-2">DeepGuard Pro</h1>
+  <p class="lead text-muted mb-1">AI-Based Deepfake Detection — Images &amp; Videos</p>
+  <p class="text-muted small mb-4">With Digital Evidence Certificate Generation</p>
+  <a href="/detect" class="btn btn-primary btn-lg px-5 rounded-pill shadow">
+    <i class="fas fa-brain me-2"></i>Detect Now
+  </a>
+</div>
+<div class="row g-4 mb-5">
+  <div class="col-6 col-md-2">
+    <div class="stat-card card border-0 shadow-sm text-center py-3 rounded-4 h-100">
+      <i class="fas fa-images fa-2x text-primary mb-2"></i>
+      <h4 class="fw-bold mb-0">{{ total }}</h4>
+      <small class="text-muted">Total Scans</small>
+    </div>
+  </div>
+  <div class="col-6 col-md-2">
+    <div class="stat-card card border-0 shadow-sm text-center py-3 rounded-4 h-100">
+      <i class="fas fa-robot fa-2x text-danger mb-2"></i>
+      <h4 class="fw-bold mb-0 text-danger">{{ fakes }}</h4>
+      <small class="text-muted">Deepfakes</small>
+    </div>
+  </div>
+  <div class="col-6 col-md-2">
+    <div class="stat-card card border-0 shadow-sm text-center py-3 rounded-4 h-100">
+      <i class="fas fa-video fa-2x text-purple mb-2" style="color:#7c3aed"></i>
+      <h4 class="fw-bold mb-0" style="color:#7c3aed">{{ videos }}</h4>
+      <small class="text-muted">Videos</small>
+    </div>
+  </div>
+  <div class="col-6 col-md-2">
+    <div class="stat-card card border-0 shadow-sm text-center py-3 rounded-4 h-100">
+      <i class="fas fa-flag fa-2x text-warning mb-2"></i>
+      <h4 class="fw-bold mb-0 text-warning">{{ reports }}</h4>
+      <small class="text-muted">Reports</small>
+    </div>
+  </div>
+  <div class="col-6 col-md-2">
+    <div class="stat-card card border-0 shadow-sm text-center py-3 rounded-4 h-100">
+      <i class="fas fa-certificate fa-2x text-success mb-2"></i>
+      <h4 class="fw-bold mb-0 text-success">{{ certs }}</h4>
+      <small class="text-muted">Certificates</small>
+    </div>
+  </div>
+  <div class="col-6 col-md-2">
+    <div class="stat-card card border-0 shadow-sm text-center py-3 rounded-4 h-100">
+      <i class="fas fa-check-circle fa-2x text-success mb-2"></i>
+      <h4 class="fw-bold mb-0">{{ total - fakes }}</h4>
+      <small class="text-muted">Real</small>
+    </div>
+  </div>
+</div>
+<div class="card border-0 shadow-sm mb-5 rounded-4">
+  <div class="card-body p-4">
+    <h5 class="fw-bold text-center mb-4">How DeepGuard Pro Works</h5>
+    <div class="row g-3 text-center">
+      <div class="col-md-3">
+        <div class="step-circle mx-auto mb-2">1</div>
+        <h6 class="fw-semibold">Upload Image or Video</h6>
+        <p class="text-muted small">PNG, JPG, WEBP or MP4, AVI, MOV</p>
+      </div>
+      <div class="col-md-3">
+        <div class="step-circle mx-auto mb-2">2</div>
+        <h6 class="fw-semibold">CNN Analysis</h6>
+        <p class="text-muted small">Each frame analysed for deepfake patterns</p>
+      </div>
+      <div class="col-md-3">
+        <div class="step-circle mx-auto mb-2">3</div>
+        <h6 class="fw-semibold">Verdict</h6>
+        <p class="text-muted small">Real, Deepfake or Suspicious with confidence %</p>
+      </div>
+      <div class="col-md-3">
+        <div class="step-circle mx-auto mb-2">4</div>
+        <h6 class="fw-semibold">Evidence Certificate</h6>
+        <p class="text-muted small">Auto PDF with SHA256 hash and QR code</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% if recent %}
+<h5 class="fw-bold mb-3"><i class="fas fa-clock-rotate-left me-2 text-muted"></i>Recent Detections</h5>
+<div class="card border-0 shadow-sm rounded-4">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light">
+        <tr><th class="ps-4">File</th><th>Type</th><th>Result</th><th>Confidence</th><th>Date</th><th class="pe-4"></th></tr>
+      </thead>
+      <tbody>
+      {% for d in recent %}
+      <tr>
+        <td class="ps-4"><code class="small">{{ d.original_name }}</code></td>
+        <td><span class="badge {% if d.media_type=='video' %}bg-purple{% else %}bg-secondary{% endif %} rounded-pill" style="{% if d.media_type=='video' %}background:#7c3aed!important{% endif %}"><i class="fas fa-{% if d.media_type=='video' %}video{% else %}image{% endif %} me-1"></i>{{ d.media_type }}</span></td>
+        <td><span class="badge rounded-pill {% if d.result=='Real' %}bg-success{% elif d.result=='Suspicious' %}bg-warning text-dark{% else %}bg-danger{% endif %}">{{ d.result }}</span></td>
+        <td><strong>{{ d.confidence }}%</strong></td>
+        <td class="text-muted small">{{ d.detected_at.strftime('%d %b %Y, %H:%M') }}</td>
+        <td class="pe-4"><a href="/result/{{ d.id }}" class="btn btn-sm btn-outline-primary rounded-pill">View</a></td>
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

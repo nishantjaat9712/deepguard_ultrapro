@@ -1,0 +1,20 @@
+{
+  "users": [
+    {
+      "id": 1,
+      "username": "admin",
+      "password": "admin123",
+      "role": "admin",
+      "full_name": "Administrator",
+      "email": "shouryakkapoor@gmail.com"
+    },
+    {
+      "id": 2,
+      "username": "user1",
+      "password": "user123",
+      "role": "user",
+      "full_name": "Demo User",
+      "email": ""
+    }
+  ]
+}

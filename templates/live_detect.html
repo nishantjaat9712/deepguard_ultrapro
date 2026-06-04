@@ -1,0 +1,335 @@
+{% extends 'base.html' %}
+{% block title %}Live Detection — DeepGuard Pro{% endblock %}
+{% block content %}
+<!-- TEMPLATE: LIVE_DETECT -->
+<div class="row justify-content-center">
+  <div class="col-lg-10">
+
+    <div class="d-flex align-items-center mb-4">
+      <a href="/detect" class="btn btn-outline-secondary btn-sm rounded-pill me-3">
+        <i class="fas fa-arrow-left me-1"></i>Back
+      </a>
+      <h4 class="fw-bold mb-0">
+        <i class="fas fa-video me-2 text-danger"></i>Live Webcam Deepfake Detection
+      </h4>
+    </div>
+
+    <div class="alert alert-warning rounded-3 mb-4">
+      <i class="fas fa-info-circle me-2"></i>
+      <strong>How it works:</strong> Your webcam opens and the system analyses frames every 0.5 seconds using the CNN model.
+      If 60% or more frames are deepfake the verdict is <strong>Deepfake</strong>.
+      If less than 40% frames are deepfake the verdict is <strong>Real</strong>.
+      Between 40% and 60% is flagged as <strong>Suspicious</strong>.
+    </div>
+
+    <div class="row g-4">
+
+      <!-- Webcam Feed -->
+      <div class="col-lg-6">
+        <div class="card border-0 shadow rounded-4 overflow-hidden h-100">
+          <div class="card-header bg-dark text-white py-3 d-flex align-items-center justify-content-between">
+            <span class="fw-semibold"><i class="fas fa-camera me-2"></i>Live Camera Feed</span>
+            <span id="recIndicator" class="badge bg-danger d-none">
+              <i class="fas fa-circle me-1" style="font-size:8px;"></i>LIVE
+            </span>
+          </div>
+          <div class="card-body p-0 position-relative" style="background:#111;">
+            <video id="liveVideo" autoplay playsinline muted
+                   style="width:100%;height:320px;object-fit:cover;display:block;"></video>
+            <canvas id="liveCanvas" style="display:none;"></canvas>
+            <!-- Overlay verdict on video -->
+            <div id="videoOverlay" class="position-absolute bottom-0 start-0 end-0 p-3 d-none"
+                 style="background:rgba(0,0,0,0.65);">
+              <div class="d-flex align-items-center justify-content-between">
+                <span id="overlayVerdict" class="fw-bold fs-6 text-white">Analysing...</span>
+                <span id="overlayConf" class="badge rounded-pill bg-light text-dark">—</span>
+              </div>
+              <div class="progress mt-2 rounded-pill" style="height:6px;">
+                <div id="overlayBar" class="progress-bar rounded-pill" style="width:0%;"></div>
+              </div>
+            </div>
+          </div>
+          <!-- Controls -->
+          <div class="card-footer bg-white py-3 d-flex gap-2 justify-content-center">
+            <button id="startBtn" class="btn btn-success rounded-pill px-4 fw-semibold" onclick="startLive()">
+              <i class="fas fa-play me-2"></i>Start Detection
+            </button>
+            <button id="stopBtn" class="btn btn-danger rounded-pill px-4 fw-semibold d-none" onclick="stopLive()">
+              <i class="fas fa-stop me-2"></i>Stop
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stats Panel -->
+      <div class="col-lg-6">
+        <div class="card border-0 shadow rounded-4 overflow-hidden h-100">
+          <div class="card-header bg-dark text-white py-3">
+            <span class="fw-semibold"><i class="fas fa-chart-bar me-2"></i>Live Analysis Results</span>
+          </div>
+          <div class="card-body p-4">
+
+            <!-- Current verdict -->
+            <div id="verdictBox" class="text-center p-4 rounded-3 mb-4" style="background:#f8f9fa;">
+              <i class="fas fa-clock fa-3x text-muted mb-2 d-block" id="verdictIcon"></i>
+              <h3 class="fw-bold mb-1" id="verdictText">Waiting...</h3>
+              <p class="text-muted small mb-0" id="verdictSub">Press Start Detection to begin</p>
+            </div>
+
+            <!-- Frame counters -->
+            <div class="row g-3 mb-4">
+              <div class="col-4">
+                <div class="text-center p-3 rounded-3" style="background:#e8f5e9;">
+                  <h4 class="fw-bold mb-0 text-success" id="totalCount">0</h4>
+                  <small class="text-muted">Total Frames</small>
+                </div>
+              </div>
+              <div class="col-4">
+                <div class="text-center p-3 rounded-3" style="background:#ffebee;">
+                  <h4 class="fw-bold mb-0 text-danger" id="fakeCount">0</h4>
+                  <small class="text-muted">Fake Frames</small>
+                </div>
+              </div>
+              <div class="col-4">
+                <div class="text-center p-3 rounded-3" style="background:#e3f2fd;">
+                  <h4 class="fw-bold mb-0 text-primary" id="realCount">0</h4>
+                  <small class="text-muted">Real Frames</small>
+                </div>
+              </div>
+            </div>
+
+            <!-- Fake percentage bar -->
+            <div class="mb-3">
+              <div class="d-flex justify-content-between mb-1">
+                <small class="text-muted">Deepfake Frame Percentage</small>
+                <small class="fw-semibold" id="pctLabel">0%</small>
+              </div>
+              <div class="progress rounded-pill" style="height:18px;">
+                <div id="fakeBar" class="progress-bar rounded-pill bg-success"
+                     style="width:0%;transition:width 0.4s ease;"></div>
+              </div>
+              <div class="d-flex justify-content-between mt-1">
+                <small class="text-success fw-semibold">Real (&lt;40%)</small>
+                <small class="text-warning fw-semibold">Suspicious (40-60%)</small>
+                <small class="text-danger fw-semibold">Fake (&gt;60%)</small>
+              </div>
+            </div>
+
+            <!-- Threshold markers -->
+            <div class="p-3 rounded-3 small mb-3" style="background:#f8f9fa;">
+              <div class="d-flex justify-content-between">
+                <span><i class="fas fa-circle text-success me-1"></i>Below 40% = Real</span>
+                <span><i class="fas fa-circle text-warning me-1"></i>40-60% = Suspicious</span>
+                <span><i class="fas fa-circle text-danger me-1"></i>Above 60% = Deepfake</span>
+              </div>
+            </div>
+
+            <!-- Save result button -->
+            <div id="saveSection" class="d-none">
+              <hr/>
+              <p class="small text-muted mb-2">
+                <i class="fas fa-save me-1"></i>Save this live detection result to your history:
+              </p>
+              <form method="POST" action="/live_detect/save" id="saveForm">
+                <input type="hidden" name="total_frames"  id="saveTotalFrames" value="0"/>
+                <input type="hidden" name="fake_frames"   id="saveFakeFrames"  value="0"/>
+                <input type="hidden" name="result"        id="saveResult"      value=""/>
+                <input type="hidden" name="confidence"    id="saveConfidence"  value="0"/>
+                <input type="hidden" name="webcam_photo"  id="saveWebcamPhoto" value=""/>
+                <button type="submit" class="btn btn-primary rounded-pill w-100 fw-semibold">
+                  <i class="fas fa-save me-2"></i>Save Result to History
+                </button>
+              </form>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Frame log -->
+    <div class="card border-0 shadow-sm rounded-4 mt-4">
+      <div class="card-header bg-dark text-white py-2 d-flex align-items-center justify-content-between">
+        <span class="small fw-semibold"><i class="fas fa-list me-2"></i>Frame Analysis Log</span>
+        <button class="btn btn-sm btn-outline-light rounded-pill" onclick="clearLog()">Clear</button>
+      </div>
+      <div class="card-body p-0">
+        <div id="frameLog" style="height:160px;overflow-y:auto;font-family:monospace;font-size:12px;padding:12px;background:#1a1a2e;color:#a0aec0;">
+          <span class="text-muted">Waiting for analysis to start...</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+var stream        = null;
+var intervalId    = null;
+var totalFrames   = 0;
+var fakeFrames    = 0;
+var realFrames    = 0;
+var isRunning     = false;
+var lastCapture   = null;
+
+function startLive() {
+  navigator.mediaDevices.getUserMedia({video:{width:640,height:480,facingMode:'user'},audio:false})
+  .then(function(s) {
+    stream = s;
+    var video = document.getElementById('liveVideo');
+    video.srcObject = stream;
+    isRunning = true;
+    totalFrames = fakeFrames = realFrames = 0;
+    updateCounters();
+    document.getElementById('startBtn').classList.add('d-none');
+    document.getElementById('stopBtn').classList.remove('d-none');
+    document.getElementById('recIndicator').classList.remove('d-none');
+    document.getElementById('videoOverlay').classList.remove('d-none');
+    document.getElementById('saveSection').classList.add('d-none');
+    clearLogContent();
+    addLog('Detection started — analysing every 500ms', 'info');
+
+    // Capture first frame for identity
+    setTimeout(function(){
+      lastCapture = captureFrame();
+    }, 1000);
+
+    // Analyse every 500ms
+    intervalId = setInterval(analyseFrame, 500);
+  })
+  .catch(function(err) {
+    alert('Camera access denied. Please allow camera permission and try again.\n' + err.message);
+  });
+}
+
+function stopLive() {
+  isRunning = false;
+  if (intervalId) { clearInterval(intervalId); intervalId = null; }
+  if (stream) { stream.getTracks().forEach(function(t){ t.stop(); }); stream = null; }
+  document.getElementById('startBtn').classList.remove('d-none');
+  document.getElementById('stopBtn').classList.add('d-none');
+  document.getElementById('recIndicator').classList.add('d-none');
+
+  if (totalFrames > 0) {
+    var pct = (fakeFrames / totalFrames) * 100;
+    var result, conf;
+    if (pct >= 60)       { result = 'Deepfake';   conf = Math.round(pct);       }
+    else if (pct <= 40)  { result = 'Real';        conf = Math.round(100 - pct); }
+    else                 { result = 'Suspicious';  conf = Math.round(pct);       }
+
+    addLog('--- FINAL VERDICT: ' + result + ' (' + conf + '%) ---', result === 'Real' ? 'success' : (result === 'Deepfake' ? 'danger' : 'warning'));
+    showFinalVerdict(result, conf);
+
+    // Populate save form
+    document.getElementById('saveTotalFrames').value  = totalFrames;
+    document.getElementById('saveFakeFrames').value   = fakeFrames;
+    document.getElementById('saveResult').value       = result;
+    document.getElementById('saveConfidence').value   = conf;
+    document.getElementById('saveWebcamPhoto').value  = lastCapture || '';
+    document.getElementById('saveSection').classList.remove('d-none');
+  }
+}
+
+function captureFrame() {
+  var video  = document.getElementById('liveVideo');
+  var canvas = document.getElementById('liveCanvas');
+  canvas.width  = 320;
+  canvas.height = 240;
+  var ctx = canvas.getContext('2d');
+  ctx.drawImage(video, 0, 0, 320, 240);
+  return canvas.toDataURL('image/jpeg', 0.7);
+}
+
+function analyseFrame() {
+  if (!isRunning) return;
+  var dataURL = captureFrame();
+  lastCapture = dataURL;
+
+  fetch('/api/analyse_frame', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({frame: dataURL})
+  })
+  .then(function(r){ return r.json(); })
+  .then(function(data) {
+    totalFrames++;
+    if (data.result === 'Deepfake') fakeFrames++;
+    else realFrames++;
+    updateCounters();
+    updateLiveVerdict();
+    addLog('Frame #' + totalFrames + ' → ' + data.result + ' (' + data.confidence + '%)', data.result === 'Real' ? 'success' : 'danger');
+  })
+  .catch(function(err){
+    addLog('Frame error: ' + err.message, 'danger');
+  });
+}
+
+function updateCounters() {
+  document.getElementById('totalCount').textContent = totalFrames;
+  document.getElementById('fakeCount').textContent  = fakeFrames;
+  document.getElementById('realCount').textContent  = realFrames;
+
+  var pct = totalFrames > 0 ? Math.round((fakeFrames / totalFrames) * 100) : 0;
+  document.getElementById('pctLabel').textContent = pct + '%';
+  document.getElementById('fakeBar').style.width  = pct + '%';
+
+  var barColor = pct < 40 ? 'bg-success' : (pct < 60 ? 'bg-warning' : 'bg-danger');
+  var bar = document.getElementById('fakeBar');
+  bar.className = 'progress-bar rounded-pill ' + barColor;
+}
+
+function updateLiveVerdict() {
+  if (totalFrames === 0) return;
+  var pct = (fakeFrames / totalFrames) * 100;
+  var result, conf, color;
+  if (pct >= 60)      { result='Deepfake';  conf=Math.round(pct);       color='#c62828'; }
+  else if (pct <= 40) { result='Real';      conf=Math.round(100-pct);   color='#2e7d32'; }
+  else                { result='Suspicious';conf=Math.round(pct);        color='#e65100'; }
+
+  document.getElementById('overlayVerdict').textContent = result + ' — ' + conf + '%';
+  document.getElementById('overlayConf').textContent    = totalFrames + ' frames';
+
+  var ovBar = document.getElementById('overlayBar');
+  ovBar.style.width = conf + '%';
+  ovBar.className = 'progress-bar rounded-pill ' + (result==='Real' ? 'bg-success' : (result==='Deepfake' ? 'bg-danger' : 'bg-warning'));
+}
+
+function showFinalVerdict(result, conf) {
+  var box  = document.getElementById('verdictBox');
+  var icon = document.getElementById('verdictIcon');
+  var text = document.getElementById('verdictText');
+  var sub  = document.getElementById('verdictSub');
+
+  if (result === 'Real') {
+    box.style.background  = '#e8f5e9';
+    icon.className        = 'fas fa-check-circle fa-3x text-success mb-2 d-block';
+    text.className        = 'fw-bold mb-1 text-success';
+  } else if (result === 'Deepfake') {
+    box.style.background  = '#ffebee';
+    icon.className        = 'fas fa-exclamation-triangle fa-3x text-danger mb-2 d-block';
+    text.className        = 'fw-bold mb-1 text-danger';
+  } else {
+    box.style.background  = '#fff3e0';
+    icon.className        = 'fas fa-question-circle fa-3x text-warning mb-2 d-block';
+    text.className        = 'fw-bold mb-1 text-warning';
+  }
+  text.textContent = result;
+  sub.textContent  = conf + '% confidence  |  ' + totalFrames + ' frames analysed  |  ' + fakeFrames + ' deepfake frames';
+}
+
+function addLog(msg, type) {
+  var log   = document.getElementById('frameLog');
+  var color = type==='success' ? '#68d391' : (type==='danger' ? '#fc8181' : (type==='warning' ? '#f6c90e' : '#90cdf4'));
+  var time  = new Date().toLocaleTimeString();
+  log.innerHTML += '<div style="color:' + color + ';">[' + time + '] ' + msg + '</div>';
+  log.scrollTop = log.scrollHeight;
+}
+
+function clearLog() { clearLogContent(); }
+function clearLogContent() {
+  document.getElementById('frameLog').innerHTML = '<span style="color:#a0aec0;">Log cleared.</span>';
+}
+</script>
+
+{% endblock %}

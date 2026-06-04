@@ -1,0 +1,137 @@
+{% extends 'base.html' %}
+{% block title %}Report Deepfake — DeepGuard Pro{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-8 col-lg-7">
+
+    <div class="card border-0 shadow rounded-4 overflow-hidden">
+      <div class="card-header text-white py-4" style="background:linear-gradient(135deg,#b71c1c,#d32f2f);">
+        <div class="d-flex align-items-center">
+          <i class="fas fa-flag fa-2x me-3"></i>
+          <div>
+            <h5 class="mb-0 fw-bold">Report Deepfake Image</h5>
+            <p class="mb-0 small opacity-75">This report will be stored as certified digital evidence</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="card-body p-4">
+
+        <!-- Evidence info banner -->
+        <div class="alert rounded-3 mb-4" style="background:#fff3e0;border-left:4px solid #ff6f00;">
+          <div class="d-flex align-items-start">
+            <i class="fas fa-shield-halved text-warning me-3 mt-1 fa-lg"></i>
+            <div>
+              <strong>Legal Evidence Notice</strong>
+              <p class="mb-0 small mt-1">Submitting this report will automatically generate a digital evidence certificate with SHA256 file hash, timestamp, and QR verification code. This certificate will be emailed to you as a PDF attachment and can be submitted to cyber crime authorities.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Detected image thumbnail -->
+        <div class="row g-3 mb-4">
+          <div class="col-md-4">
+            <div class="text-center p-3 bg-light rounded-3">
+              {% if detection.media_type == 'image' %}
+              <img src="/uploads/{{ detection.filename }}" alt="Reported"
+                   class="img-fluid rounded-3 shadow-sm" style="max-height:140px;"/>
+              {% else %}
+              <i class="fas fa-video fa-3x text-danger d-block mb-2"></i>
+              <small class="text-muted">Video File</small>
+              {% endif %}
+              <p class="text-muted small mt-2 mb-0">{{ detection.original_name }}</p>
+            </div>
+          </div>
+          <div class="col-md-8">
+            <div class="p-3 bg-light rounded-3 h-100">
+              <p class="small mb-2"><i class="fas fa-robot text-danger me-2"></i><strong>Verdict:</strong>
+                <span class="badge {% if detection.result=='Deepfake' %}bg-danger{% else %}bg-warning text-dark{% endif %} rounded-pill ms-1">{{ detection.result }}</span>
+              </p>
+              <p class="small mb-2"><i class="fas fa-percentage text-primary me-2"></i><strong>Confidence:</strong> {{ detection.confidence }}%</p>
+              <p class="small mb-2"><i class="fas fa-fingerprint text-secondary me-2"></i><strong>SHA256:</strong></p>
+              <code class="small d-block" style="word-break:break-all;font-size:10px;">{{ detection.file_hash or 'Calculating...' }}</code>
+            </div>
+          </div>
+        </div>
+
+        <form method="POST">
+
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold"><i class="fas fa-user me-1 text-muted"></i>Your Full Name</label>
+              <input type="text" name="name" class="form-control rounded-3"
+                     placeholder="Enter your full name" required/>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold"><i class="fas fa-envelope me-1 text-muted"></i>Your Email <span class="text-danger">*</span></label>
+              <input type="email" name="email" class="form-control rounded-3"
+                     placeholder="Certificate PDF will be sent here" required/>
+              <div class="form-text"><i class="fas fa-info-circle me-1"></i>Evidence certificate PDF will be emailed to you</div>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold"><i class="fas fa-globe me-1 text-muted"></i>Platform Where Found <span class="text-danger">*</span></label>
+            <select name="platform" class="form-select rounded-3" required>
+              <option value="">-- Select Platform --</option>
+              <option>Instagram</option>
+              <option>Facebook</option>
+              <option>Twitter / X</option>
+              <option>WhatsApp</option>
+              <option>YouTube</option>
+              <option>Telegram</option>
+              <option>Snapchat</option>
+              <option>TikTok</option>
+              <option>LinkedIn</option>
+              <option>Other</option>
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold"><i class="fas fa-link me-1 text-muted"></i>URL / Link of the Post <span class="text-muted small">(if available)</span></label>
+            <input type="url" name="url" class="form-control rounded-3"
+                   placeholder="https://..."/>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold"><i class="fas fa-user-slash me-1 text-muted"></i>Who is the Target? <span class="text-muted small">(if known)</span></label>
+            <input type="text" name="target_person" class="form-control rounded-3"
+                   placeholder="Name or description of the person targeted in the deepfake"/>
+          </div>
+
+          <div class="mb-4">
+            <label class="form-label fw-semibold"><i class="fas fa-file-alt me-1 text-muted"></i>Detailed Description <span class="text-danger">*</span></label>
+            <textarea name="description" class="form-control rounded-3" rows="5" required
+                      placeholder="Describe in detail:
+- Where did you find this image?
+- What harm can it cause?
+- Who may be responsible?
+- Any other relevant information..."></textarea>
+          </div>
+
+          <!-- Declaration -->
+          <div class="p-3 bg-light rounded-3 mb-4">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="declaration" required/>
+              <label class="form-check-label small" for="declaration">
+                I declare that the information provided is true and accurate to the best of my knowledge. I understand that filing a false report may have legal consequences.
+              </label>
+            </div>
+          </div>
+
+          <div class="d-flex gap-3">
+            <button type="submit" class="btn btn-danger btn-lg rounded-pill px-5 fw-semibold">
+              <i class="fas fa-paper-plane me-2"></i>Submit Report &amp; Get Certificate
+            </button>
+            <a href="/result/{{ detection.id }}" class="btn btn-outline-secondary btn-lg rounded-pill">
+              Cancel
+            </a>
+          </div>
+
+        </form>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}

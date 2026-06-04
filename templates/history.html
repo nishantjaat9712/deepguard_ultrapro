@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block title %}History — DeepGuard Pro{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <h4 class="fw-bold mb-0"><i class="fas fa-clock-rotate-left me-2 text-muted"></i>Detection History</h4>
+  <a href="/detect" class="btn btn-primary btn-sm rounded-pill"><i class="fas fa-plus me-1"></i>New Scan</a>
+</div>
+<div class="card border-0 shadow rounded-4 overflow-hidden">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-dark">
+        <tr>
+          <th class="ps-3">#</th><th>File</th><th>Type</th><th>Result</th>
+          <th>Confidence</th><th>Date</th><th>Cert</th><th class="pe-3"></th>
+        </tr>
+      </thead>
+      <tbody>
+      {% for d in detections.items %}
+      <tr>
+        <td class="ps-3 text-muted small">{{ d.id }}</td>
+        <td><code class="small">{{ d.original_name }}</code></td>
+        <td><span class="badge rounded-pill {% if d.media_type=='video' %}text-white{% else %}bg-secondary{% endif %}" style="{% if d.media_type=='video' %}background:#7c3aed{% endif %}"><i class="fas fa-{% if d.media_type=='video' %}video{% else %}image{% endif %} me-1"></i>{{ d.media_type }}</span></td>
+        <td><span class="badge rounded-pill {% if d.result=='Real' %}bg-success{% elif d.result=='Suspicious' %}bg-warning text-dark{% else %}bg-danger{% endif %}">{{ d.result }}</span></td>
+        <td class="small">{{ d.confidence }}%</td>
+        <td class="text-muted small">{{ d.detected_at.strftime('%d %b %Y, %H:%M') }}</td>
+        <td>
+          {% if d.certificate %}
+          <a href="/certificate/download/{{ d.id }}" class="btn btn-sm btn-outline-success rounded-pill"><i class="fas fa-download me-1"></i>PDF</a>
+          {% else %}<span class="text-muted">—</span>{% endif %}
+        </td>
+        <td class="pe-3"><a href="/result/{{ d.id }}" class="btn btn-sm btn-outline-primary rounded-pill">View</a></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="8" class="text-center text-muted py-5"><i class="fas fa-inbox fa-2x d-block mb-2 opacity-25"></i>No detections yet. <a href="/detect">Start scanning →</a></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% if detections.pages > 1 %}
+<nav class="mt-4">
+  <ul class="pagination justify-content-center">
+    {% if detections.has_prev %}<li class="page-item"><a class="page-link rounded-pill me-1" href="?page={{ detections.prev_num }}">« Prev</a></li>{% endif %}
+    {% for p in detections.iter_pages(left_edge=2,right_edge=2,left_current=2,right_current=2) %}
+      {% if p %}<li class="page-item {% if p==detections.page %}active{% endif %}"><a class="page-link mx-1 rounded-pill" href="?page={{ p }}">{{ p }}</a></li>
+      {% else %}<li class="page-item disabled"><span class="page-link">…</span></li>{% endif %}
+    {% endfor %}
+    {% if detections.has_next %}<li class="page-item"><a class="page-link rounded-pill ms-1" href="?page={{ detections.next_num }}">Next »</a></li>{% endif %}
+  </ul>
+</nav>
+{% endif %}
+{% endblock %}

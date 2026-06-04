@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% block title %}Spread Detail — DeepGuard Pro{% endblock %}
+{% block content %}
+
+<div class="d-flex align-items-center mb-4">
+  <a href="/spread_tracker" class="btn btn-outline-secondary btn-sm rounded-pill me-3">
+    <i class="fas fa-arrow-left me-1"></i>Back
+  </a>
+  <h4 class="fw-bold mb-0"><i class="fas fa-virus me-2 text-danger"></i>Spread Details</h4>
+</div>
+
+<div class="row g-4">
+  <div class="col-md-8">
+    <div class="card border-0 shadow rounded-4">
+      <div class="card-header bg-danger text-white py-3">
+        <h5 class="mb-0 fw-bold">
+          <i class="fas fa-fingerprint me-2"></i>Known Deepfake #{{ kdf.id }}
+          <span class="badge bg-{{ color }} ms-2">{{ level }}</span>
+        </h5>
+      </div>
+      <div class="card-body p-4">
+        <table class="table table-bordered rounded-3 mb-4">
+          <tr><th width="35%">Original File</th><td>{{ kdf.original_name or 'N/A' }}</td></tr>
+          <tr><th>First Detected</th><td>{{ kdf.first_seen.strftime('%d %B %Y, %H:%M UTC') }}</td></tr>
+          <tr><th>First Reported By</th><td>{{ kdf.first_seen_by }}</td></tr>
+          <tr><th>Total Times Detected</th>
+              <td><strong class="text-danger fs-5">{{ kdf.spread_count }}</strong> times</td></tr>
+          <tr><th>Platforms Found On</th>
+              <td>{% for p in platforms %}{% if p %}<span class="badge bg-danger me-1">{{ p }}</span>{% endif %}{% endfor %}</td></tr>
+          <tr><th>File Hash (SHA256)</th><td><code class="small">{{ kdf.file_hash or 'N/A' }}</code></td></tr>
+          <tr><th>Perceptual Hash</th><td><code class="small">{{ kdf.phash }}</code></td></tr>
+        </table>
+
+        <div class="alert alert-warning rounded-3">
+          <i class="fas fa-exclamation-triangle me-2"></i>
+          <strong>Spread Alert:</strong> This deepfake image has been detected <strong>{{ kdf.spread_count }}</strong> times.
+          Even slightly modified versions are detected using perceptual hashing technology.
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card border-0 shadow rounded-4">
+      <div class="card-body p-4 text-center">
+        <h2 class="fw-bold text-danger display-4">{{ kdf.spread_count }}</h2>
+        <p class="text-muted">Total Detections</p>
+        <div class="progress rounded-pill mb-3" style="height:12px;">
+          <div class="progress-bar bg-danger rounded-pill" style="width:{{ [kdf.spread_count*2,100]|min }}%;"></div>
+        </div>
+        <span class="badge bg-{{ color }} rounded-pill px-4 py-2 fs-6">{{ level }}</span>
+        <hr/>
+        <p class="text-muted small mb-0">
+          <i class="fas fa-clock me-1"></i>Tracking since {{ kdf.first_seen.strftime('%d %b %Y') }}
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

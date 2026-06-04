@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% block title %}Spread Tracker — DeepGuard Pro{% endblock %}
+{% block content %}
+<!-- TEMPLATE: SPREAD_TRACKER -->
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <h4 class="fw-bold mb-0"><i class="fas fa-virus me-2 text-danger"></i>Deepfake Spread Tracker</h4>
+  <span class="badge bg-danger rounded-pill px-3 py-2">{{ known_deepfakes|length }} Known Deepfakes</span>
+</div>
+
+<div class="alert alert-info rounded-3 mb-4">
+  <i class="fas fa-info-circle me-2"></i>
+  This tracker monitors how many times each known deepfake image has been detected and which platforms it spread to.
+  Even slightly modified versions of the same image are detected using perceptual hashing.
+</div>
+
+{% if known_deepfakes %}
+<div class="row g-4">
+  {% for kdf in known_deepfakes %}
+  {% set level, color = get_spread_level(kdf.spread_count) %}
+  <div class="col-md-6 col-lg-4">
+    <div class="card border-0 shadow rounded-4 overflow-hidden h-100">
+      <div class="card-header bg-dark text-white py-2 d-flex align-items-center justify-content-between">
+        <small class="fw-semibold"><i class="fas fa-fingerprint me-1"></i>Known Deepfake #{{ kdf.id }}</small>
+        <span class="badge bg-{{ color }} rounded-pill">{{ level }}</span>
+      </div>
+      <div class="card-body p-3">
+        <p class="small mb-2 fw-semibold text-truncate">
+          <i class="fas fa-file-image me-1 text-muted"></i>{{ kdf.original_name or 'Unknown' }}
+        </p>
+        <div class="row g-2 mb-3">
+          <div class="col-6">
+            <div class="text-center p-2 rounded-3 bg-danger bg-opacity-10">
+              <h4 class="fw-bold text-danger mb-0">{{ kdf.spread_count }}</h4>
+              <small class="text-muted">Times Detected</small>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="text-center p-2 rounded-3 bg-info bg-opacity-10">
+              <h4 class="fw-bold text-info mb-0">
+                {{ kdf.platforms.split(',')|reject('equalto','')|list|length if kdf.platforms else 0 }}
+              </h4>
+              <small class="text-muted">Platforms</small>
+            </div>
+          </div>
+        </div>
+        {% if kdf.platforms %}
+        <div class="mb-2">
+          {% for p in kdf.platforms.split(',') %}
+            {% if p %}<span class="badge bg-light text-dark border rounded-pill me-1 mb-1 small">{{ p }}</span>{% endif %}
+          {% endfor %}
+        </div>
+        {% endif %}
+        <p class="text-muted small mb-2">
+          <i class="fas fa-clock me-1"></i>First seen: {{ kdf.first_seen.strftime('%d %b %Y') }}
+        </p>
+        <p class="text-muted small mb-3">
+          <i class="fas fa-user me-1"></i>Reported by: {{ kdf.first_seen_by }}
+        </p>
+        <!-- Spread bar -->
+        <div class="mb-0">
+          <div class="d-flex justify-content-between mb-1">
+            <small class="text-muted">Spread Level</small>
+            <small class="fw-semibold text-{{ color }}">{{ level }}</small>
+          </div>
+          <div class="progress rounded-pill" style="height:8px;">
+            <div class="progress-bar bg-{{ color }} rounded-pill"
+                 style="width:{{ [kdf.spread_count * 2, 100]|min }}%;"></div>
+          </div>
+        </div>
+      </div>
+      <div class="card-footer bg-white py-2">
+        <a href="/spread_tracker/{{ kdf.id }}" class="btn btn-sm btn-outline-danger rounded-pill w-100">
+          <i class="fas fa-chart-line me-1"></i>View Spread Details
+        </a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="text-center py-5">
+  <i class="fas fa-shield-halved fa-4x text-muted mb-3 d-block opacity-25"></i>
+  <h5 class="text-muted">No Known Deepfakes Yet</h5>
+  <p class="text-muted">When a deepfake is detected it will be registered here automatically.</p>
+  <a href="/detect" class="btn btn-primary rounded-pill px-4">Start Detecting</a>
+</div>
+{% endif %}
+
+{% endblock %}

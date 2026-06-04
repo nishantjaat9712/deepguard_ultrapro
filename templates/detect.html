@@ -1,0 +1,224 @@
+{% extends 'base.html' %}
+{% block title %}Detect — DeepGuard Pro{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-8 col-lg-7">
+
+    <div class="card border-0 shadow rounded-4 overflow-hidden">
+      <div class="card-header bg-primary text-white text-center py-3">
+        <h5 class="mb-0 fw-bold"><i class="fas fa-brain me-2"></i>Deepfake Detection</h5>
+        <p class="mb-0 small opacity-75">Your face will be captured for evidence purposes</p>
+      </div>
+      <div class="card-body p-4">
+
+        <!-- Webcam Notice -->
+        <div class="alert alert-info rounded-3 mb-4 small">
+          <i class="fas fa-camera me-2"></i>
+          <strong>Notice:</strong> By submitting this form your webcam photo will be captured and included in the evidence certificate for security and accountability purposes.
+        </div>
+
+        <!-- Webcam Section -->
+        <div class="mb-4">
+          <label class="form-label fw-semibold"><i class="fas fa-camera me-2 text-primary"></i>Identity Capture</label>
+          <div class="text-center">
+            <div id="webcamContainer" class="mb-3">
+              <video id="webcamVideo" autoplay playsinline muted
+                     class="rounded-3 shadow"
+                     style="width:100%;max-width:320px;height:200px;object-fit:cover;background:#1a1a2e;display:none;"></video>
+              <div id="webcamPlaceholder" class="rounded-3 shadow d-flex align-items-center justify-content-center"
+                   style="width:100%;max-width:320px;height:200px;background:#1a1a2e;margin:auto;">
+                <div class="text-center text-white">
+                  <i class="fas fa-camera fa-3x mb-2 d-block opacity-50"></i>
+                  <small class="opacity-75">Camera will activate on submit</small>
+                </div>
+              </div>
+              <canvas id="webcamCanvas" style="display:none;"></canvas>
+            </div>
+            <div id="captureStatus" class="text-muted small mb-2">
+              <i class="fas fa-info-circle me-1"></i>Camera will capture automatically when you click Analyse
+            </div>
+            <div id="captureSuccess" class="text-success small mb-2 d-none">
+              <i class="fas fa-check-circle me-1"></i>Face captured successfully for evidence
+            </div>
+          </div>
+        </div>
+
+        <form method="POST" enctype="multipart/form-data" id="uploadForm">
+
+          <!-- Hidden webcam photo field -->
+          <input type="hidden" name="webcam_photo" id="webcamPhotoData"/>
+
+          <!-- Drop Zone -->
+          <div id="dropZone" class="drop-zone text-center p-4 mb-4 rounded-3">
+            <i class="fas fa-cloud-upload-alt fa-3x text-primary mb-3 d-block"></i>
+            <h6 class="fw-semibold mb-1">Drag and drop your file here</h6>
+            <p class="text-muted small mb-3">Images: PNG JPG JPEG WEBP &nbsp;|&nbsp; Videos: MP4 AVI MOV MKV</p>
+            <input type="file" name="media" id="mediaInput"
+                   accept=".jpg,.jpeg,.png,.webp,.mp4,.avi,.mov,.mkv,.webm" class="d-none"/>
+            <button type="button" class="btn btn-outline-primary rounded-pill px-4"
+                    onclick="document.getElementById('mediaInput').click()">
+              <i class="fas fa-folder-open me-2"></i>Choose File
+            </button>
+          </div>
+
+          <!-- Preview -->
+          <div id="preview" class="text-center mb-4 d-none">
+            <div class="preview-wrapper d-inline-block position-relative">
+              <img id="previewImg" src="" alt="Preview"
+                   class="img-fluid rounded-3 shadow" style="max-height:220px;max-width:100%;display:none;"/>
+              <div id="videoPreview" class="p-4 bg-light rounded-3 d-none">
+                <i class="fas fa-video fa-3x text-primary mb-2 d-block"></i>
+                <span id="videoName" class="small text-muted"></span>
+              </div>
+              <button type="button"
+                      class="btn btn-sm btn-danger position-absolute top-0 end-0 m-1 rounded-circle"
+                      id="clearBtn"><i class="fas fa-times"></i></button>
+            </div>
+            <p id="fileName" class="text-muted small mt-2 mb-0"></p>
+          </div>
+
+          <div class="d-grid">
+            <button type="submit" class="btn btn-primary btn-lg rounded-pill" id="submitBtn" disabled>
+              <i class="fas fa-brain me-2"></i>Analyse with AI
+            </button>
+          </div>
+
+        </form>
+
+        <!-- Loading -->
+        <div id="loading" class="text-center py-5 d-none">
+          <div class="spinner-border text-primary mb-3" style="width:3rem;height:3rem;"></div>
+          <h6 class="text-muted">Capturing face and analysing with CNN...</h6>
+          <p class="text-muted small">Please wait. Evidence being prepared.</p>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+var webcamStream = null;
+var VIDEO_EXTS   = ['mp4','avi','mov','mkv','webm'];
+
+// ── File preview logic ──────────────────────────────────────────────────────
+var input     = document.getElementById('mediaInput');
+var preview   = document.getElementById('preview');
+var previewImg= document.getElementById('previewImg');
+var videoPrev = document.getElementById('videoPreview');
+var videoName = document.getElementById('videoName');
+var fileName  = document.getElementById('fileName');
+var submitBtn = document.getElementById('submitBtn');
+var dropZone  = document.getElementById('dropZone');
+var clearBtn  = document.getElementById('clearBtn');
+
+function showPreview(file){
+  var ext = file.name.split('.').pop().toLowerCase();
+  if(VIDEO_EXTS.indexOf(ext) > -1){
+    previewImg.style.display='none';
+    videoPrev.classList.remove('d-none');
+    videoName.textContent = file.name;
+  } else {
+    var r = new FileReader();
+    r.onload = function(e){
+      previewImg.src = e.target.result;
+      previewImg.style.display='block';
+      videoPrev.classList.add('d-none');
+    };
+    r.readAsDataURL(file);
+  }
+  fileName.textContent = file.name + '  (' + (file.size/1024/1024).toFixed(1) + ' MB)';
+  preview.classList.remove('d-none');
+  dropZone.classList.add('d-none');
+  submitBtn.disabled = false;
+}
+
+input.addEventListener('change', function(){ if(input.files[0]) showPreview(input.files[0]); });
+
+clearBtn.addEventListener('click', function(){
+  input.value=''; preview.classList.add('d-none');
+  dropZone.classList.remove('d-none'); submitBtn.disabled=true;
+  previewImg.style.display='none'; videoPrev.classList.add('d-none');
+});
+
+['dragenter','dragover'].forEach(function(e){
+  dropZone.addEventListener(e,function(ev){ ev.preventDefault(); dropZone.classList.add('dragover'); });
+});
+['dragleave','drop'].forEach(function(e){
+  dropZone.addEventListener(e,function(ev){ ev.preventDefault(); dropZone.classList.remove('dragover'); });
+});
+dropZone.addEventListener('drop',function(e){
+  var f=e.dataTransfer.files[0];
+  if(f){ var dt=new DataTransfer(); dt.items.add(f); input.files=dt.files; showPreview(f); }
+});
+
+// ── Webcam capture on form submit ───────────────────────────────────────────
+var form    = document.getElementById('uploadForm');
+var loading = document.getElementById('loading');
+
+form.addEventListener('submit', function(e){
+  e.preventDefault();
+  loading.classList.remove('d-none');
+  submitBtn.disabled = true;
+  if(preview) preview.style.opacity='0.5';
+  captureWebcamThenSubmit();
+});
+
+function captureWebcamThenSubmit(){
+  var constraints = { video: { width:320, height:240, facingMode:'user' }, audio:false };
+  navigator.mediaDevices.getUserMedia(constraints).then(function(stream){
+    webcamStream = stream;
+    var video    = document.getElementById('webcamVideo');
+    var placeholder = document.getElementById('webcamPlaceholder');
+    video.srcObject = stream;
+    video.style.display = 'block';
+    placeholder.style.display = 'none';
+    // Wait for camera to be ready then capture
+    setTimeout(function(){
+      var canvas = document.getElementById('webcamCanvas');
+      canvas.width  = 320;
+      canvas.height = 240;
+      var ctx = canvas.getContext('2d');
+      ctx.drawImage(video, 0, 0, 320, 240);
+      var dataURL = canvas.toDataURL('image/jpeg', 0.8);
+      document.getElementById('webcamPhotoData').value = dataURL;
+      document.getElementById('captureSuccess').classList.remove('d-none');
+      // Stop stream
+      stream.getTracks().forEach(function(t){ t.stop(); });
+      // Now submit
+      form.submit();
+    }, 1500);
+  }).catch(function(err){
+    console.log('Webcam not available:', err);
+    // Submit anyway without webcam photo
+    form.submit();
+  });
+}
+</script>
+    <!-- Live Webcam Detection Option -->
+    <div class="card border-0 shadow-sm rounded-4 mt-4">
+      <div class="card-body p-4">
+        <div class="row align-items-center">
+          <div class="col-md-8">
+            <h6 class="fw-bold mb-1">
+              <i class="fas fa-video text-danger me-2"></i>Live Webcam Detection
+            </h6>
+            <p class="text-muted small mb-0">
+              Open your webcam and detect deepfakes in real time — frame by frame analysis with live verdict.
+              Perfect for testing or monitoring live video.
+            </p>
+          </div>
+          <div class="col-md-4 text-md-end mt-3 mt-md-0">
+            <a href="/live_detect" class="btn btn-danger rounded-pill px-4 fw-semibold">
+              <i class="fas fa-broadcast-tower me-2"></i>Start Live Detection
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,68 @@
+{
+  "users": [
+    {
+      "id": 1,
+      "username": "admin",
+      "password": "admin123",
+      "role": "admin",
+      "full_name": "Administrator",
+      "email": "shouryakkapoor@gmail.com"
+    },
+    {
+      "id": 2,
+      "username": "user1",
+      "password": "user123",
+      "role": "user",
+      "full_name": "Demo User",
+      "email": ""
+    },
+    {
+      "id": 3,
+      "username": "sk123",
+      "password": "Shourya@123",
+      "role": "user",
+      "full_name": "Shourya kapoor",
+      "email": "nishantjaat147@gmail.com"
+    },
+    {
+      "id": 4,
+      "username": "Him",
+      "password": "Bhavi@2605",
+      "role": "user",
+      "full_name": "Himanshu",
+      "email": "himanshu.21230@gmail.com"
+    },
+    {
+      "id": 5,
+      "username": "nishant123",
+      "password": "Qazwsx123",
+      "role": "user",
+      "full_name": "nishant",
+      "email": "nishantjaat147@gmail.com"
+    },
+    {
+      "id": 6,
+      "username": "Dudhiya35",
+      "password": "Qazwsx123",
+      "role": "user",
+      "full_name": "Himanshu",
+      "email": "himanshu.21230@gmail.com"
+    },
+    {
+      "id": 7,
+      "username": "Himan",
+      "password": "Qazwsx123",
+      "role": "user",
+      "full_name": "Himanshu",
+      "email": "himanshu.21230@gmail.com"
+    },
+    {
+      "id": 8,
+      "username": "hima",
+      "password": "123123",
+      "role": "user",
+      "full_name": "Himanshu",
+      "email": "nishantjaat147@gmail.com"
+    }
+  ]
+}

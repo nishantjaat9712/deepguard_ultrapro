@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block title %}Verify Certificate — DeepGuard Pro{% endblock %}
+{% block content %}
+<div class="row justify-content-center mt-4">
+  <div class="col-md-7 col-lg-6">
+    {% if cert %}
+    <div class="card border-0 shadow rounded-4 overflow-hidden">
+      <div class="card-header bg-success text-white text-center py-3">
+        <i class="fas fa-certificate fa-2x mb-2 d-block"></i>
+        <h5 class="fw-bold mb-0">Certificate Verified</h5>
+      </div>
+      <div class="card-body p-4">
+        <div class="alert alert-success rounded-3"><i class="fas fa-check-circle me-2"></i>This is a genuine DeepGuard Pro evidence certificate.</div>
+        <table class="table table-bordered rounded-3 overflow-hidden">
+          <tr><th class="bg-light">Case ID</th><td><code>{{ cert.case_id }}</code></td></tr>
+          <tr><th class="bg-light">Verdict</th><td><span class="badge {% if detection.result=='Real' %}bg-success{% else %}bg-danger{% endif %} rounded-pill">{{ detection.result }}</span></td></tr>
+          <tr><th class="bg-light">Confidence</th><td>{{ detection.confidence }}%</td></tr>
+          <tr><th class="bg-light">Media Type</th><td>{{ detection.media_type|upper }}</td></tr>
+          <tr><th class="bg-light">File Name</th><td>{{ detection.original_name }}</td></tr>
+          <tr><th class="bg-light">Detected At</th><td>{{ detection.detected_at.strftime('%d %B %Y, %H:%M UTC') }}</td></tr>
+          <tr><th class="bg-light">SHA256 Hash</th><td><code class="small" style="word-break:break-all;">{{ detection.file_hash }}</code></td></tr>
+          <tr><th class="bg-light">Certificate Created</th><td>{{ cert.created_at.strftime('%d %B %Y, %H:%M UTC') }}</td></tr>
+        </table>
+        <a href="/certificate/download/{{ detection.id }}" class="btn btn-success rounded-pill w-100"><i class="fas fa-download me-2"></i>Download Certificate PDF</a>
+      </div>
+    </div>
+    {% else %}
+    <div class="card border-0 shadow rounded-4 overflow-hidden">
+      <div class="card-header bg-danger text-white text-center py-3">
+        <i class="fas fa-times-circle fa-2x mb-2 d-block"></i>
+        <h5 class="fw-bold mb-0">Certificate Not Found</h5>
+      </div>
+      <div class="card-body p-4 text-center">
+        <p class="text-muted">No certificate found for Case ID: <code>{{ case_id }}</code></p>
+        <p class="text-muted small">This certificate may be invalid or does not exist in our system.</p>
+        <a href="/" class="btn btn-outline-primary rounded-pill">Go to Home</a>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

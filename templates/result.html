@@ -1,0 +1,131 @@
+{% extends 'base.html' %}
+{% block title %}Result — DeepGuard Pro{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-md-8 col-lg-7">
+    <div class="card border-0 shadow rounded-4 overflow-hidden">
+      <div class="card-header text-white text-center py-4
+        {% if detection.result=='Real' %}bg-success
+        {% elif detection.result=='Suspicious' %}bg-warning text-dark
+        {% else %}bg-danger{% endif %}">
+        {% if detection.result=='Real' %}
+          <i class="fas fa-check-circle fa-3x mb-2 d-block"></i>
+          <h4 class="fw-bold mb-1">Authentic — No Manipulation Detected</h4>
+        {% elif detection.result=='Suspicious' %}
+          <i class="fas fa-exclamation-circle fa-3x mb-2 d-block"></i>
+          <h4 class="fw-bold mb-1">Suspicious — Human Review Recommended</h4>
+        {% else %}
+          <i class="fas fa-exclamation-triangle fa-3x mb-2 d-block"></i>
+          <h4 class="fw-bold mb-1">Deepfake Detected!</h4>
+        {% endif %}
+        <p class="mb-0 opacity-75 small">
+          {% if detection.media_type=='video' %}Video analysed — {{ detection.total_frames }} frames | {{ detection.fake_frames }} fake frames{% else %}Image analysed by CNN model{% endif %}
+        </p>
+      </div>
+      <div class="card-body p-4">
+        {% if detection.media_type=='image' %}
+        <div class="text-center mb-4">
+          <img src="/uploads/{{ detection.filename }}" alt="Analysed" class="img-fluid rounded-3 shadow" style="max-height:300px;"/>
+          <p class="text-muted small mt-2">{{ detection.original_name }}</p>
+        </div>
+        {% else %}
+        <div class="text-center mb-4 p-4 bg-light rounded-3">
+          <i class="fas fa-video fa-3x mb-2 d-block" style="color:#7c3aed"></i>
+          <p class="fw-semibold mb-1">{{ detection.original_name }}</p>
+          <small class="text-muted">{{ detection.total_frames }} frames analysed — {{ detection.fake_frames }} fake frames detected</small>
+          {% if detection.total_frames > 0 %}
+          <div class="mt-2">
+            <div class="progress rounded-pill" style="height:10px;">
+              <div class="progress-bar bg-danger rounded-pill" style="width:{{ ((detection.fake_frames / detection.total_frames)*100)|round|int }}%;"></div>
+            </div>
+            <small class="text-muted">{{ ((detection.fake_frames / detection.total_frames)*100)|round|int }}% fake frames</small>
+          </div>
+          {% endif %}
+        </div>
+        {% endif %}
+        <div class="row g-3 mb-4">
+          <div class="col-6">
+            <div class="p-3 border rounded-3 text-center">
+              <small class="text-muted d-block">Verdict</small>
+              <strong class="fs-5 {% if detection.result=='Real' %}text-success{% elif detection.result=='Suspicious' %}text-warning{% else %}text-danger{% endif %}">{{ detection.result }}</strong>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="p-3 border rounded-3 text-center">
+              <small class="text-muted d-block">Confidence</small>
+              <strong class="fs-5">{{ detection.confidence }}%</strong>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="p-3 border rounded-3 text-center">
+              <small class="text-muted d-block">Media Type</small>
+              <strong class="fs-6">{{ detection.media_type|upper }}</strong>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="p-3 border rounded-3 text-center">
+              <small class="text-muted d-block">Scan ID</small>
+              <strong class="fs-6 text-muted">#{{ detection.id }}</strong>
+            </div>
+          </div>
+        </div>
+        <div class="mb-4">
+          <div class="d-flex justify-content-between mb-1">
+            <small class="text-muted">Confidence Level</small>
+            <small class="fw-semibold">{{ detection.confidence }}%</small>
+          </div>
+          <div class="progress rounded-pill" style="height:14px;">
+            <div class="progress-bar {% if detection.result=='Real' %}bg-success{% elif detection.result=='Suspicious' %}bg-warning{% else %}bg-danger{% endif %} rounded-pill" style="width:{{ detection.confidence }}%;"></div>
+          </div>
+        </div>
+        {% if detection.file_hash %}
+        <div class="p-3 bg-light rounded-3 mb-4">
+          <small class="text-muted d-block mb-1"><i class="fas fa-fingerprint me-1"></i>SHA256 File Hash (Evidence Fingerprint)</small>
+          <code class="small" style="word-break:break-all;">{{ detection.file_hash }}</code>
+        </div>
+        {% endif %}
+        {% if detection.certificate %}
+        <div class="alert alert-success rounded-3 mb-4">
+          <i class="fas fa-certificate me-2"></i>
+          Evidence certificate generated — Case ID: <strong>{{ detection.certificate.case_id }}</strong>
+          <a href="/certificate/download/{{ detection.id }}" class="btn btn-sm btn-success rounded-pill ms-2">
+            <i class="fas fa-download me-1"></i>Download PDF
+          </a>
+        </div>
+        {% endif %}
+        <div class="d-flex flex-wrap gap-2">
+          <a href="/detect" class="btn btn-outline-secondary rounded-pill"><i class="fas fa-redo me-1"></i>Analyse Another</a>
+          {% if detection.result in ('Deepfake','Suspicious') and not detection.reported %}
+          <a href="/report/{{ detection.id }}" class="btn btn-danger rounded-pill"><i class="fas fa-flag me-1"></i>Report This</a>
+          {% elif detection.reported %}
+          <span class="btn btn-outline-danger rounded-pill disabled"><i class="fas fa-flag-checkered me-1"></i>Reported</span>
+          {% endif %}
+          <a href="/history" class="btn btn-outline-primary rounded-pill ms-auto"><i class="fas fa-history me-1"></i>History</a>
+        </div>
+
+        {% if detection.result in ('Deepfake','Suspicious') %}
+        <hr class="my-3"/>
+        <p class="text-muted small fw-semibold mb-2"><i class="fas fa-tools me-1"></i>Additional Actions</p>
+        <div class="d-flex flex-wrap gap-2">
+          <a href="/faces/{{ detection.id }}" class="btn btn-outline-primary rounded-pill">
+            <i class="fas fa-user-circle me-1"></i>Multi-Face Analysis
+          </a>
+          <a href="/spread_tracker" class="btn btn-outline-warning rounded-pill">
+            <i class="fas fa-virus me-1"></i>Spread Tracker
+          </a>
+          {% if detection.reported %}
+          <a href="/complaint/download/{{ detection.id }}" class="btn btn-danger rounded-pill">
+            <i class="fas fa-file-alt me-1"></i>Download Police Complaint
+          </a>
+          {% else %}
+          <a href="/report/{{ detection.id }}" class="btn btn-outline-danger rounded-pill">
+            <i class="fas fa-flag me-1"></i>Report to get Complaint Doc
+          </a>
+          {% endif %}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

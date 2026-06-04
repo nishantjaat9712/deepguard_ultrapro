@@ -1,0 +1,225 @@
+{% extends 'base.html' %}
+{% block title %}Admin Panel — DeepGuard Pro{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center justify-content-between mb-4">
+  <h4 class="fw-bold mb-0"><i class="fas fa-user-shield me-2 text-warning"></i>Admin Panel</h4>
+  <a href="/admin/detect" class="btn btn-warning rounded-pill fw-semibold">
+    <i class="fas fa-search me-2"></i>Admin Detection
+  </a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-2">
+    <div class="card border-0 shadow-sm text-center py-3 rounded-4">
+      <i class="fas fa-images fa-2x text-primary mb-2"></i>
+      <h4 class="fw-bold mb-0">{{ total }}</h4><small class="text-muted">Total</small>
+    </div>
+  </div>
+  <div class="col-6 col-md-2">
+    <div class="card border-0 shadow-sm text-center py-3 rounded-4">
+      <i class="fas fa-robot fa-2x text-danger mb-2"></i>
+      <h4 class="fw-bold mb-0 text-danger">{{ fakes }}</h4><small class="text-muted">Deepfakes</small>
+    </div>
+  </div>
+  <div class="col-6 col-md-2">
+    <div class="card border-0 shadow-sm text-center py-3 rounded-4">
+      <i class="fas fa-video fa-2x text-info mb-2"></i>
+      <h4 class="fw-bold mb-0">{{ videos }}</h4><small class="text-muted">Videos</small>
+    </div>
+  </div>
+  <div class="col-6 col-md-2">
+    <div class="card border-0 shadow-sm text-center py-3 rounded-4">
+      <i class="fas fa-certificate fa-2x text-success mb-2"></i>
+      <h4 class="fw-bold mb-0 text-success">{{ certs|length }}</h4><small class="text-muted">Certificates</small>
+    </div>
+  </div>
+  <div class="col-6 col-md-2">
+    <div class="card border-0 shadow-sm text-center py-3 rounded-4">
+      <i class="fas fa-trash fa-2x text-secondary mb-2"></i>
+      <h4 class="fw-bold mb-0 text-secondary">{{ deleted }}</h4><small class="text-muted">Deleted</small>
+    </div>
+  </div>
+  <div class="col-6 col-md-2">
+    <div class="card border-0 shadow-sm text-center py-3 rounded-4">
+      <i class="fas fa-users fa-2x text-warning mb-2"></i>
+      <h4 class="fw-bold mb-0">{{ all_users|length }}</h4><small class="text-muted">Users</small>
+    </div>
+  </div>
+</div>
+
+<ul class="nav nav-tabs mb-4">
+  <li class="nav-item"><a class="nav-link active fw-semibold" data-bs-toggle="tab" href="#tab-reports"><i class="fas fa-flag me-1"></i>Reports {% if reports %}<span class="badge bg-danger ms-1">{{ reports|length }}</span>{% endif %}</a></li>
+  <li class="nav-item"><a class="nav-link fw-semibold" data-bs-toggle="tab" href="#tab-detections"><i class="fas fa-images me-1"></i>All Detections</a></li>
+  <li class="nav-item"><a class="nav-link fw-semibold" data-bs-toggle="tab" href="#tab-certs"><i class="fas fa-certificate me-1"></i>Certificates</a></li>
+  <li class="nav-item"><a class="nav-link fw-semibold" data-bs-toggle="tab" href="#tab-users"><i class="fas fa-users me-1"></i>Users</a></li>
+</ul>
+
+<div class="tab-content">
+
+  <!-- REPORTS TAB -->
+  <div class="tab-pane fade show active" id="tab-reports">
+    {% if reports %}
+    <div class="card border-0 shadow rounded-4 overflow-hidden">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-dark">
+            <tr><th class="ps-3">#</th><th>Detection</th><th>Reporter</th><th>Email</th><th>Platform</th><th>Date</th><th>Status</th><th class="pe-3">Actions</th></tr>
+          </thead>
+          <tbody>
+          {% for r in reports %}
+          <tr>
+            <td class="ps-3 small text-muted">{{ r.id }}</td>
+            <td><a href="/result/{{ r.detection_id }}" class="btn btn-sm btn-outline-danger rounded-pill">#{{ r.detection_id }}</a></td>
+            <td class="small fw-semibold">{{ r.reporter_name or '—' }}</td>
+            <td class="small text-muted">{{ r.reporter_email or '—' }}</td>
+            <td><span class="badge bg-light text-dark border">{{ r.platform or '—' }}</span></td>
+            <td class="small text-muted">{{ r.submitted_at.strftime('%d %b %Y') }}</td>
+            <td>
+              <span class="badge rounded-pill {% if r.status=='Pending' %}bg-warning text-dark{% elif r.status=='Reviewed' %}bg-info text-dark{% else %}bg-success{% endif %}">
+                {{ r.status }}
+              </span>
+            </td>
+            <td class="pe-3">
+              <div class="d-flex gap-1 flex-wrap">
+                <form method="POST" action="/admin/report/{{ r.id }}/update" class="d-flex gap-1">
+                  <select name="status" class="form-select form-select-sm rounded-pill" style="width:110px;">
+                    <option value="Pending"  {% if r.status=='Pending'  %}selected{% endif %}>Pending</option>
+                    <option value="Reviewed" {% if r.status=='Reviewed' %}selected{% endif %}>Reviewed</option>
+                    <option value="Actioned" {% if r.status=='Actioned' %}selected{% endif %}>Actioned</option>
+                  </select>
+                  <button class="btn btn-sm btn-primary rounded-pill" title="Save status and email reporter">
+                    <i class="fas fa-save me-1"></i>Save
+                  </button>
+                </form>
+                <form method="POST" action="/admin/delete_detection/{{ r.detection_id }}"
+                      onsubmit="return confirm('Delete this image permanently? Reporter will be notified by email.')">
+                  <button class="btn btn-sm btn-danger rounded-pill" title="Delete image and notify reporter">
+                    <i class="fas fa-trash me-1"></i>Delete Image
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="alert alert-info mt-3 rounded-3 small">
+      <i class="fas fa-envelope me-1"></i>
+      <strong>Email System Active:</strong> Saving status sends email to reporter. Deleting image sends deletion notification email automatically.
+    </div>
+    {% else %}
+    <div class="text-center text-muted py-5"><i class="fas fa-inbox fa-3x d-block mb-3 opacity-25"></i>No reports yet.</div>
+    {% endif %}
+  </div>
+
+  <!-- DETECTIONS TAB -->
+  <div class="tab-pane fade" id="tab-detections">
+    <div class="card border-0 shadow rounded-4 overflow-hidden">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-dark">
+            <tr><th class="ps-3">#</th><th>File</th><th>Type</th><th>Result</th><th>Confidence</th><th>By</th><th>Date</th><th class="pe-3">Action</th></tr>
+          </thead>
+          <tbody>
+          {% for d in detections %}
+          <tr class="{% if d.is_deleted %}table-secondary opacity-50{% endif %}">
+            <td class="ps-3 text-muted small">{{ d.id }}</td>
+            <td><code class="small">{{ d.original_name }}</code></td>
+            <td><span class="badge bg-light text-dark border rounded-pill"><i class="fas fa-{% if d.media_type=='video' %}video{% else %}image{% endif %} me-1"></i>{{ d.media_type }}</span></td>
+            <td>
+              {% if d.is_deleted %}
+              <span class="badge bg-secondary rounded-pill">DELETED</span>
+              {% else %}
+              <span class="badge rounded-pill {% if d.result=='Real' %}bg-success{% elif d.result=='Deepfake' %}bg-danger{% else %}bg-warning text-dark{% endif %}">{{ d.result }}</span>
+              {% endif %}
+            </td>
+            <td class="small">{{ d.confidence }}%</td>
+            <td><span class="badge bg-light text-dark border rounded-pill small">{{ d.detected_by }}</span></td>
+            <td class="small text-muted">{{ d.detected_at.strftime('%d %b %Y, %H:%M') }}</td>
+            <td class="pe-3">
+              {% if not d.is_deleted %}
+              <div class="d-flex gap-1">
+                <a href="/result/{{ d.id }}" class="btn btn-sm btn-outline-primary rounded-pill">View</a>
+                <form method="POST" action="/admin/delete_detection/{{ d.id }}"
+                      onsubmit="return confirm('Delete this image permanently?')">
+                  <button class="btn btn-sm btn-danger rounded-pill"><i class="fas fa-trash"></i></button>
+                </form>
+              </div>
+              {% else %}
+              <small class="text-muted">Deleted {{ d.deleted_at.strftime('%d %b') if d.deleted_at else '' }}</small>
+              {% endif %}
+            </td>
+          </tr>
+          {% else %}
+          <tr><td colspan="8" class="text-center text-muted py-4">No detections yet.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- CERTIFICATES TAB -->
+  <div class="tab-pane fade" id="tab-certs">
+    <div class="card border-0 shadow rounded-4 overflow-hidden">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-dark">
+            <tr><th class="ps-3">Case ID</th><th>Detection</th><th>Issued To</th><th>Date</th><th class="pe-3">Download</th></tr>
+          </thead>
+          <tbody>
+          {% for c in certs %}
+          <tr>
+            <td class="ps-3"><code class="small">{{ c.case_id }}</code></td>
+            <td><a href="/result/{{ c.detection_id }}" class="btn btn-sm btn-outline-primary rounded-pill">#{{ c.detection_id }}</a></td>
+            <td class="small">{{ c.issued_to }}</td>
+            <td class="small text-muted">{{ c.issued_at.strftime('%d %b %Y, %H:%M') }}</td>
+            <td class="pe-3"><a href="/certificate/download/{{ c.detection_id }}" class="btn btn-sm btn-success rounded-pill"><i class="fas fa-download me-1"></i>PDF</a></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="5" class="text-center text-muted py-4">No certificates yet.</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- USERS TAB -->
+  <div class="tab-pane fade" id="tab-users">
+    <div class="card border-0 shadow rounded-4 overflow-hidden">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-dark">
+            <tr><th class="ps-3">#</th><th>Full Name</th><th>Username</th><th>Email</th><th>Role</th><th class="pe-3">Action</th></tr>
+          </thead>
+          <tbody>
+          {% for u in all_users %}
+          <tr>
+            <td class="ps-3 text-muted small">{{ u.id }}</td>
+            <td class="fw-semibold">{{ u.full_name }}</td>
+            <td><span class="badge bg-light text-dark border rounded-pill"><i class="fas fa-user me-1"></i>{{ u.username }}</span></td>
+            <td class="small text-muted">{{ u.get('email','—') or '—' }}</td>
+            <td><span class="badge rounded-pill {% if u.role=='admin' %}bg-warning text-dark{% else %}bg-info text-dark{% endif %}"><i class="fas fa-{% if u.role=='admin' %}crown{% else %}user{% endif %} me-1"></i>{{ u.role|upper }}</span></td>
+            <td class="pe-3">
+              {% if u.username != session.get('username') %}
+              <form method="POST" action="/admin/delete_user/{{ u.id }}" onsubmit="return confirm('Delete {{ u.username }}?')">
+                <button class="btn btn-sm btn-outline-danger rounded-pill"><i class="fas fa-trash me-1"></i>Delete</button>
+              </form>
+              {% else %}<span class="text-muted small">You</span>{% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="alert alert-info mt-3 rounded-3 small">
+      <i class="fas fa-info-circle me-1"></i>User emails are collected during signup and used for report notifications.
+    </div>
+  </div>
+
+</div>
+{% endblock %}

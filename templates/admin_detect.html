@@ -1,0 +1,153 @@
+{% extends 'base.html' %}
+{% block title %}Admin Detect — DeepGuard Pro{% endblock %}
+{% block content %}
+<div class="d-flex align-items-center mb-4">
+  <a href="/admin" class="btn btn-outline-secondary btn-sm rounded-pill me-3">
+    <i class="fas fa-arrow-left me-1"></i>Back to Admin
+  </a>
+  <h4 class="fw-bold mb-0">
+    <i class="fas fa-user-shield me-2 text-warning"></i>Admin Detection
+  </h4>
+</div>
+
+<div class="row justify-content-center">
+  <div class="col-md-8 col-lg-6">
+
+    <div class="alert alert-warning rounded-3 mb-4">
+      <i class="fas fa-crown me-2"></i>
+      <strong>Admin Only.</strong> Upload any suspicious image or video directly for detection without waiting for user reports.
+    </div>
+
+    <div class="card border-0 shadow rounded-4 overflow-hidden">
+      <div class="card-header bg-warning text-dark text-center py-3">
+        <h5 class="mb-0 fw-bold">
+          <i class="fas fa-brain me-2"></i>Admin Independent Detection
+        </h5>
+      </div>
+      <div class="card-body p-4">
+
+        <form method="POST" enctype="multipart/form-data" id="adminUploadForm">
+
+          <!-- Drop Zone -->
+          <div id="adminDropZone" class="drop-zone text-center p-5 mb-4 rounded-3"
+               onclick="document.getElementById('adminFileInput').click()"
+               style="cursor:pointer;">
+            <i class="fas fa-cloud-upload-alt fa-3x text-warning mb-3 d-block"></i>
+            <h6 class="fw-semibold mb-1">Upload any suspicious image or video</h6>
+            <p class="text-muted small mb-3">Images: PNG JPG JPEG WEBP &nbsp;|&nbsp; Videos: MP4 AVI MOV MKV</p>
+            <input type="file"
+                   name="media"
+                   id="adminFileInput"
+                   accept=".jpg,.jpeg,.png,.webp,.mp4,.avi,.mov,.mkv,.webm"
+                   class="d-none"
+                   onchange="adminShowPreview(this)"/>
+            <button type="button" class="btn btn-outline-warning rounded-pill px-4"
+                    onclick="event.stopPropagation(); document.getElementById('adminFileInput').click()">
+              <i class="fas fa-folder-open me-2"></i>Choose File
+            </button>
+          </div>
+
+          <!-- Preview area -->
+          <div id="adminPreview" class="text-center mb-4 d-none">
+            <div class="position-relative d-inline-block">
+              <img id="adminPreviewImg"
+                   src="" alt="Preview"
+                   class="img-fluid rounded-3 shadow"
+                   style="max-height:250px; max-width:100%; display:none;"/>
+              <div id="adminVideoBox" class="p-4 bg-light rounded-3 d-none">
+                <i class="fas fa-video fa-3x text-warning mb-2 d-block"></i>
+                <span id="adminVideoName" class="small text-muted"></span>
+              </div>
+              <button type="button"
+                      class="btn btn-sm btn-danger position-absolute top-0 end-0 m-1 rounded-circle"
+                      onclick="adminClearFile()">
+                <i class="fas fa-times"></i>
+              </button>
+            </div>
+            <p id="adminFileName" class="text-muted small mt-2 mb-0"></p>
+          </div>
+
+          <!-- Loading spinner -->
+          <div id="adminLoading" class="text-center py-4 d-none">
+            <div class="spinner-border text-warning mb-3" style="width:3rem;height:3rem;"></div>
+            <h6 class="text-muted">Analysing with CNN model...</h6>
+            <p class="text-muted small">Please wait</p>
+          </div>
+
+          <!-- Submit button -->
+          <div class="d-grid">
+            <button type="submit" id="adminSubmitBtn"
+                    class="btn btn-warning btn-lg rounded-pill fw-bold" disabled
+                    onclick="document.getElementById('adminLoading').classList.remove('d-none'); this.disabled=true;">
+              <i class="fas fa-brain me-2"></i>Run Admin Detection
+            </button>
+          </div>
+
+        </form>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+var VIDEO_EXTS = ['mp4','avi','mov','mkv','webm'];
+
+function adminShowPreview(input) {
+  if (!input.files || !input.files[0]) return;
+  var file = input.files[0];
+  var ext  = file.name.split('.').pop().toLowerCase();
+  var isVid = VIDEO_EXTS.indexOf(ext) > -1;
+
+  document.getElementById('adminPreview').classList.remove('d-none');
+  document.getElementById('adminDropZone').classList.add('d-none');
+  document.getElementById('adminSubmitBtn').disabled = false;
+  document.getElementById('adminFileName').textContent =
+    file.name + '  (' + (file.size / 1024 / 1024).toFixed(1) + ' MB)';
+
+  if (isVid) {
+    document.getElementById('adminPreviewImg').style.display = 'none';
+    document.getElementById('adminVideoBox').classList.remove('d-none');
+    document.getElementById('adminVideoName').textContent = file.name;
+  } else {
+    document.getElementById('adminVideoBox').classList.add('d-none');
+    var reader = new FileReader();
+    reader.onload = function(e) {
+      var img = document.getElementById('adminPreviewImg');
+      img.src = e.target.result;
+      img.style.display = 'block';
+    };
+    reader.readAsDataURL(file);
+  }
+}
+
+function adminClearFile() {
+  document.getElementById('adminFileInput').value = '';
+  document.getElementById('adminPreview').classList.add('d-none');
+  document.getElementById('adminDropZone').classList.remove('d-none');
+  document.getElementById('adminSubmitBtn').disabled = true;
+  document.getElementById('adminPreviewImg').style.display = 'none';
+  document.getElementById('adminVideoBox').classList.add('d-none');
+}
+
+// Drag and drop
+var dz = document.getElementById('adminDropZone');
+['dragenter','dragover'].forEach(function(e){
+  dz.addEventListener(e, function(ev){ ev.preventDefault(); dz.style.background='#fff3cd'; });
+});
+['dragleave','drop'].forEach(function(e){
+  dz.addEventListener(e, function(ev){ ev.preventDefault(); dz.style.background=''; });
+});
+dz.addEventListener('drop', function(e){
+  var file = e.dataTransfer.files[0];
+  if (file) {
+    var dt = new DataTransfer();
+    dt.items.add(file);
+    var input = document.getElementById('adminFileInput');
+    input.files = dt.files;
+    adminShowPreview(input);
+  }
+});
+</script>
+
+{% endblock %}

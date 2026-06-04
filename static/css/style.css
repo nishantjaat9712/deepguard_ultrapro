@@ -1,0 +1,20 @@
+body { background:#f0f2f5; font-family:'Segoe UI',system-ui,sans-serif; min-height:100vh; display:flex; flex-direction:column; }
+main { flex:1; }
+.hero-banner { background:linear-gradient(135deg,#dbeafe 0%,#ede9fe 60%,#fce7f3 100%); border:1px solid rgba(99,102,241,.15); }
+.hero-icon { animation:float 3s ease-in-out infinite; }
+@keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-8px)} }
+.stat-card { transition:transform .2s,box-shadow .2s; }
+.stat-card:hover { transform:translateY(-4px); box-shadow:0 8px 24px rgba(0,0,0,.10)!important; }
+.step-circle { width:48px;height:48px;border-radius:50%;background:#3b82f6;color:#fff;font-weight:700;font-size:1.2rem;display:flex;align-items:center;justify-content:center; }
+.drop-zone { border:2.5px dashed #3b82f6;background:#f8faff;cursor:pointer;transition:background .25s,border-color .25s; }
+.drop-zone:hover,.drop-zone.dragover { background:#dbeafe;border-color:#2563eb; }
+.progress { border-radius:20px;background:#e5e7eb; }
+.progress-bar { border-radius:20px;transition:width .8s ease; }
+.card { border-radius:16px!important; }
+.card-header { border-radius:0!important; }
+.navbar-brand { letter-spacing:.5px; }
+.nav-link { border-radius:8px;padding:6px 14px!important;transition:background .2s; }
+.nav-link:hover { background:rgba(255,255,255,.12); }
+.table th { font-weight:600;font-size:.875rem; }
+.table td { font-size:.9rem; }
+footer { border-top:1px solid #dee2e6; }
